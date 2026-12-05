@@ -2,17 +2,23 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "mans-music-dev" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "mans-music-dev" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Build Signed APK
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
     - name: Checkout Repository
@@ -96,3 +102,13 @@ jobs:
       with:
         name: Echo-Music-Universal-APK
         path: app/build/outputs/apk/**/*.apk
+
+    - name: Upload test reports
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-reports-${{ github.run_attempt }}
+        path: |
+          **/build/reports/tests/**
+          **/build/test-results/**
+        if-no-files-found: ignore
